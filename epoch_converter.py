@@ -31,7 +31,7 @@ def epoch_to_iso(value: str, unit: str) -> str:
     return result.isoformat(timespec="auto").replace("+00:00", "Z")
 
 
-def iso_to_epoch(value: str, unit: str) -> int | float:
+def iso_to_epoch(value: str, unit: str) -> int | Decimal:
     if unit not in _SCALE:
         raise ValueError("unit must be seconds or milliseconds")
     try:
@@ -44,7 +44,7 @@ def iso_to_epoch(value: str, unit: str) -> int | float:
     micros = delta.days * 86_400_000_000 + delta.seconds * 1_000_000 + delta.microseconds
     divisor = _SCALE[unit]
     result = Decimal(micros) / divisor
-    return int(result) if result == result.to_integral_value() else float(result)
+    return int(result) if result == result.to_integral_value() else result
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -61,7 +61,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "to-iso":
             result = {"iso": epoch_to_iso(args.value, args.unit), "unit": args.unit}
         else:
-            result = {"epoch": iso_to_epoch(args.value, args.unit), "unit": args.unit}
+            epoch = iso_to_epoch(args.value, args.unit)
+            # JSON has no Decimal type; use a decimal string instead of losing
+            # fractional precision by converting it to a binary float.
+            result = {"epoch": format(epoch, "f") if isinstance(epoch, Decimal) else epoch, "unit": args.unit}
     except ValueError as exc:
         print(f"epoch-converter: {exc}", file=sys.stderr)
         return 2
