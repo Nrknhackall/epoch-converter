@@ -1,6 +1,10 @@
 import unittest
+import json
+from decimal import Decimal
+from io import StringIO
+from unittest.mock import patch
 
-from epoch_converter import epoch_to_iso, iso_to_epoch
+from epoch_converter import epoch_to_iso, iso_to_epoch, main
 
 
 class EpochTests(unittest.TestCase):
@@ -25,6 +29,18 @@ class EpochTests(unittest.TestCase):
     def test_fractional_epoch_round_trip(self):
         iso = "2024-02-29T12:34:56.123456Z"
         self.assertEqual(epoch_to_iso(str(iso_to_epoch(iso, "seconds")), "seconds"), iso)
+
+    def test_large_epoch_fraction_keeps_microsecond_precision(self):
+        iso = "9999-12-31T23:59:59.000001Z"
+        epoch = iso_to_epoch(iso, "seconds")
+        self.assertEqual(epoch, Decimal("253402300799.000001"))
+        self.assertEqual(epoch_to_iso(str(epoch), "seconds"), iso)
+
+    def test_cli_uses_exact_decimal_string_for_fractional_epoch(self):
+        output = StringIO()
+        with patch("sys.stdout", output):
+            self.assertEqual(main(["to-epoch", "9999-12-31T23:59:59.000001Z"]), 0)
+        self.assertEqual(json.loads(output.getvalue())["epoch"], "253402300799.000001")
 
     def test_naive_datetime_rejected(self):
         with self.assertRaisesRegex(ValueError, "timezone"):

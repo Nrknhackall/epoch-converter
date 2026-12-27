@@ -15,7 +15,7 @@ py epoch_converter.py to-iso 1710000000000 --unit milliseconds
 py epoch_converter.py to-epoch 2024-03-09T16:00:00+09:00 --unit seconds
 ```
 
-ISO input must include `Z` or an explicit timezone offset. Fractional epoch values are supported to microsecond precision. Out-of-range dates, invalid numbers, and timezone-free datetimes return exit code `2`.
+ISO input must include `Z` or an explicit timezone offset. Fractional epoch values are supported to microsecond precision. Whole epoch values are emitted as JSON integers; fractional epoch values are decimal strings so their precision is preserved. Out-of-range dates, invalid numbers, and timezone-free datetimes return exit code `2`.
 
 ## Tests
 
